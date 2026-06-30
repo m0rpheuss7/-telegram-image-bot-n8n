@@ -1,0 +1,175 @@
+{
+  "name": "Telegram AI Image Bot - Pollinations",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "dc22238f-d035-479f-adc6-98b63e03800d",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "a1b2c3d4-0001-0001-0001-000000000099",
+      "credentials": {
+        "telegramApi": {
+          "id": "2juSkSHbvi3JAFqF",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{ $credentials.googleApiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"You are an expert prompt engineer for AI image generation. Take the user request and expand into a detailed visual prompt with composition, lighting, style, colors and mood. Reply ONLY with the prompt. User request: {{ $json.message.text }}\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "119716ca-717b-48ac-ba81-02b8be90bd0e",
+      "name": "Enhance Prompt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst enhancedPrompt = response.candidates[0].content.parts[0].text.trim();\nreturn [{ json: { enhanced_prompt: enhancedPrompt } }];"
+      },
+      "id": "302eac11-4cb3-4bef-82bb-ebb0cd740b75",
+      "name": "Extract Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://image.pollinations.ai/prompt/{{ encodeURIComponent($json.enhanced_prompt) }}?width=1024&height=1024&nologo=true&model=flux",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "b3c69c9f-8103-4cc4-89b8-70a26326c96e",
+      "name": "Generate Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "id": "90a9631c-7ab0-4d5d-85b4-45b5b2e2d2a3",
+      "name": "Send Photo",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        0
+      ],
+      "webhookId": "4ad0b78f-e3cd-4217-b214-0b48c2a89e3d",
+      "credentials": {
+        "telegramApi": {
+          "id": "2juSkSHbvi3JAFqF",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Enhance Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enhance Prompt": {
+      "main": [
+        [
+          {
+            "node": "Extract Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Send Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f70c7ae0-9b0b-40a5-9878-c484c6c40144",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "20eacb6a6f635e07479489ba6a8cc71a2e15cdc2ea7303314d577d2424f87d2b"
+  },
+  "nodeGroups": [],
+  "id": "H1eB0AhZaTSJHZrk",
+  "tags": []
+}
